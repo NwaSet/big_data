@@ -57,18 +57,30 @@ services:
     depends_on:
       - kafka
 
-#  consommateur:
-#    build: ./kafka
-#    image: irail-consommer:1.0
-#    profiles: ["programmes"]
-#    command: ["python", "consommer.py"]
-#    init: true
-#    environment:
-#      KAFKA: "kafka:19092"
-#    volumes:
-#      
-#    depends_on:
-#      - kafka
+  consumer:
+    build: ./kafka
+    image: irail-consomer:1.0
+    profiles: ["programmes"]
+    command: ["python", "consumer.py"]
+    init: true
+    environment:
+      KAFKA: "kafka:19092"
+    volumes:
+      - ./kafka:/app
+    depends_on:
+      - kafka
+
+  spark:
+    image: apache/spark:3.5.9
+    container_name: spark
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      SPARK_LOCAL_HOSTNAME: localhost
+    volumes:
+      - ./spark:/spark
+      - ./data:/data
+      - ./kafka:/kafka
 
 volumes:
   kafka-data:
+

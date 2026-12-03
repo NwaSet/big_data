@@ -6,6 +6,7 @@ import time
 
 API_vehicle = "https://api.irail.be/vehicle/"
 API_liveboard = "https://api.irail.be/liveboard/"
+
 TOPIC = "irail"
 KAFKA = os.environ.get("KAFKA", "localhost:9092")
 STATIONS = ["Namur"]
