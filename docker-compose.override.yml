@@ -1,0 +1,3 @@
+volumes:
+  neo4j-data:
+    name: big_data_neo4j_recovery

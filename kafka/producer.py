@@ -55,7 +55,8 @@ try:
                 except requests.RequestException as error:
                     print(f"Error for the station {station}: {error}")
                 time.sleep(1)
-        for train in TRAINS:
+            next_discovery = time.monotonic() + INTERVAL
+        for train in list(TRAINS):
             now = time.monotonic()
             if now < next_call.get(train, 0):
                 continue
@@ -65,11 +66,17 @@ try:
                 producer.produce(TOPIC, key=train, value=json.dumps(data))
                 print(f"Données récupérées et mises en file Kafka : {train}")
                 producer.poll(0)
+                stops = data.get("stops", {}).get("stop", [])
+                if stops and stops[-1].get("arrived") == "1":
+                    TRAINS.discard(train)
 
             except requests.RequestException as error:
                 print(f"Error for the train {train}: {error}")
             finally:
-                next_call[train] = time.monotonic() + INTERVAL
+                if train in TRAINS:
+                    next_call[train] = time.monotonic() + INTERVAL
+                else:
+                    next_call.pop(train, None)
 
             time.sleep(1)
 

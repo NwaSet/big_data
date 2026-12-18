@@ -5,6 +5,7 @@ from pyspark.sql.window import Window
 spark = (
     SparkSession.builder
     .appName("irail Silver")
+    .config("spark.databricks.delta.schema.autoMerge.enabled", "true")
     .master("local[2]")
     .getOrCreate()
 )
@@ -17,10 +18,12 @@ mergedDF =(
 )
 schema_json = """
     timestamp STRING,
-    vehicleinfo STRUCT<locationX: STRING, locationY: STRING>,
+    vehicleinfo STRUCT<number: STRING, locationX: STRING, locationY: STRING>,
     stops STRUCT <stop: ARRAY<STRUCT<
         station: STRING,
-        stationinfo: STRUCT <locationX: STRING, locationY: STRING>,
+        stationinfo: STRUCT <id: STRING, locationX: STRING, locationY: STRING>,
+        scheduledArrivalTime: STRING,
+        scheduledDepartureTime: STRING,
         arrivalDelay: STRING,
         departureDelay: STRING,
         canceled: STRING
@@ -72,13 +75,18 @@ def treat_lot(lot, batch_id):
     update(position, "position",["train"])
 
     arrets = (
-        lot.select("train", "timestamp", F.explode("stops.stop").alias("arret"))
+        lot.select("train", "timestamp", F.col("vehicleinfo.number").alias("train_number"),
+                   F.explode("stops.stop").alias("arret"))
         .select(
             "train",
             "timestamp",
+            "train_number",
+            F.col("arret.stationinfo.id").alias("station_id"),
             "arret.station",
             F.col("arret.stationinfo.locationX").alias("longitude_gare"),
-            F.col("arret.stationinfo.locationY").alis("latitude"),
+            F.col("arret.stationinfo.locationY").alias("latitude"),
+            F.col("arret.scheduledArrivalTime").cast("long").alias("scheduledArrivalTime"),
+            F.col("arret.scheduledDepartureTime").cast("long").alias("scheduledDepartureTime"),
             F.col("arret.arrivalDelay").cast("int").alias("retard_arrive"),
             F.col("arret.departureDelay").cast("int").alias("retard_depart"),
             "arret.canceled",

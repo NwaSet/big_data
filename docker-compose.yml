@@ -2,6 +2,7 @@ services:
 
   kafka:
     image: apache/kafka:4.3.1
+    restart: unless-stopped
     container_name: kafka
     hostname: kafka
     ports:
@@ -44,18 +45,53 @@ services:
     depends_on:
       - kafka
 
+  kafka-init:
+    image: apache/kafka:4.3.1
+    profiles: ["programmes"]
+    depends_on:
+      - kafka
+    restart: on-failure
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka:19092", "--create", "--if-not-exists",
+              "--topic", "irail", "--partitions", "1", "--replication-factor", "1"]
+
   producer:
     build: ./kafka
     image: irail-producer:1.0
     profiles: ["programmes"]
     command: ["python", "producer.py"]
+    restart: unless-stopped
     init: true  
     environment:
       KAFKA: "kafka:19092"
     volumes:
-      - ./kafka:/app
+      - ./kafka:/app:z
     depends_on:
-      - kafka
+      kafka-init:
+        condition: service_completed_successfully
+
+  predictions:
+    build:
+      context: ./airflow
+      target: predictions
+    profiles: ["programmes"]
+    restart: unless-stopped
+    init: true
+    user: "${AIRFLOW_UID:-1000}:0"
+    env_file: .neo4j.env
+    environment:
+      KAFKA: kafka:19092
+      NEO4J_URI: bolt://neo4j:7687
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - ./airflow/job:/job:ro,z
+      - ./data:/data:ro,z
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      neo4j:
+        condition: service_healthy
 
   consumer:
     build: ./kafka
@@ -81,6 +117,60 @@ services:
       - ./data:/data
       - ./kafka:/kafka
 
+  neo4j:
+    image: neo4j:5.26-community
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    env_file: .neo4j.env
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  map:
+    image: python:3.13-slim
+    command: ["python", "/app/map/server.py"]
+    restart: unless-stopped
+    user: "${AIRFLOW_UID:-1000}:0"
+    ports:
+      - "127.0.0.1:8082:8082"
+    env_file: .neo4j.env
+    environment:
+      MAP_HOST: "0.0.0.0"
+      NEO4J_HTTP: http://neo4j:7474
+    volumes:
+      - ./map:/app/map:ro,z
+      - ./airflow/job/station_lookup.csv:/app/airflow/job/station_lookup.csv:ro,z
+      - ./data:/app/data:ro,z
+
+  airflow:
+    build: ./airflow
+    command: standalone
+    user: "${AIRFLOW_UID:-1000}:0"
+    env_file: .neo4j.env
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      NEO4J_URI: bolt://neo4j:7687
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - airflow-home:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro,z
+      - ./airflow/job:/job:ro,z
+      - ./data:/data:z
+
 volumes:
   kafka-data:
+  airflow-home:
+  neo4j-data:
 
