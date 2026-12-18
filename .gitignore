@@ -2,3 +2,9 @@ env
 venv
 .env
 .venv
+.vscode
+/data/bronze/infrabel/
+/data/silver/infrabel/
+/data/models/arrival_delay/
+/.neo4j.env
+__pycache__/
