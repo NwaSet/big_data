@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RailScope · Carte des retards</title>
+  <link rel="icon" href="train.svg">
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="leaflet/leaflet.js"></script>
+  <script defer src="map.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></symbol>
+    <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.1"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="train-icon" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14m-7-8v8m-4 7-3 3m11-3 3 3M9 14.5h.2m5.6 0h.2"/></symbol>
+    <symbol id="clock-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="arrow-icon" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+    <symbol id="target-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="down-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="train.svg" width="37" height="37" alt="">RailScope</div>
+    <h1>Carte des retards</h1>
+    <div class="status" role="status"><span id="mode">Connexion</span><span id="updated"></span></div>
+    <button class="square" id="refresh" title="Actualiser les prédictions" aria-label="Actualiser les prédictions"><svg><use href="#refresh-icon"/></svg></button>
+    <button class="square" id="info" title="À propos de la carte" aria-label="À propos de la carte"><svg><use href="#info-icon"/></svg></button>
+  </header>
+  <main>
+    <aside aria-label="Liste des arrivées">
+      <div class="panel-top">
+        <h2>Prochaines arrivées</h2>
+        <div class="search"><svg><use href="#search-icon"/></svg><input id="search" type="search" placeholder="Rechercher une gare ou un train" aria-label="Rechercher une gare ou un train"></div>
+        <div class="summary">
+          <span id="count" aria-live="polite"></span>
+          <label><select id="sort" aria-label="Trier les arrivées">
+            <option value="time">Par horaire</option><option value="delay">Par retard</option><option value="station">Par gare</option>
+          </select><svg><use href="#down-icon"/></svg></label>
+        </div>
+      </div>
+      <div id="list"></div>
+    </aside>
+    <section class="canvas" aria-label="Carte interactive des gares">
+      <div id="map"></div>
+      <div class="controls">
+        <div class="zoom">
+          <button id="plus" aria-label="Zoom avant" title="Zoom avant">+</button>
+          <button id="minus" aria-label="Zoom arrière" title="Zoom arrière">−</button>
+        </div>
+        <button id="fit" title="Recentrer sur les gares" aria-label="Recentrer sur les gares"><svg><use href="#target-icon"/></svg></button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <div class="legend">
+        <div class="legend-head"><h3>Retard prévu</h3><button id="all" hidden>Tout afficher</button></div>
+        <div id="bands" role="group" aria-label="Filtrer par retard prévu"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="about">
+    <form method="dialog"><button class="square" aria-label="Fermer"><svg><use href="#close-icon"/></svg></button></form>
+    <h2>Lire la carte</h2>
+    <p>Chaque point marque la <b>prochaine gare</b> d’un train suivi par le projet autour de Namur. Sa position correspond aux coordonnées iRail de la gare.</p>
+    <p>La couleur indique la tranche de retard prévue à l’arrivée. Le vert inclut les trains en avance. Les horaires affichés sont les heures prévues au programme, en heure belge.</p>
+    <p>Quand plusieurs trains desservent la même gare, le chiffre indique leur nombre et la couleur montre le retard le plus élevé parmi les trains affichés. Cliquez sur un point pour voir les détails ou sur une couleur pour filtrer.</p>
+    <p>En direct, la carte conserve la dernière prédiction par train des 15 dernières minutes et s’actualise toutes les 30 secondes. Si le direct est indisponible, elle indique la date de l’archive Airflow utilisée.</p>
+  </dialog>
+</body>
+</html>
