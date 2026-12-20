@@ -203,5 +203,5 @@ docker compose --profile programmes ps -a
 docker compose --profile programmes logs --tail=50 kafka-init producer predictions map
 ```
 ## Author Of The Project :
-- [NwaSet](https://github.com/NwaSet).
-- [Nhanyo](https://github.com/Nhanyo).
+- [Florian Samain](https://github.com/NwaSet).
+- [Yohann Ducourtieux](https://github.com/Nhanyo).
